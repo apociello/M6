@@ -21,7 +21,6 @@ export default async function CelebritiesPage() {
                     src={celebrity.imageUrl}
                     alt={celebrity.name}
                     fill
-                    sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
                     className="object-cover"
                     // Wikipedia already resizes the photo. Optimizing it would make our
                     // server download every photo, and Wikipedia rate-limits that.

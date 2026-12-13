@@ -8,11 +8,18 @@ export type Celebrity = {
   views: number;
 };
 
+// A celebrity plus the extra data shown on their own page
+export type CelebrityDetails = Celebrity & {
+  bio: string;
+  wikipediaUrl: string;
+};
+
 const API_URL = 'https://en.wikipedia.org/w/api.php';
 // Wikipedia asks API clients to identify themselves
 const USER_AGENT = 'WikiFame/1.0 (university project)';
 const VIEWS_DAYS = 30;
 const IMAGE_WIDTH = 600;
+const BIO_SENTENCES = 3;
 // Wikipedia counts page views once a day, so refreshing more often is pointless
 const ONE_DAY_IN_SECONDS = 60 * 60 * 24;
 
@@ -25,6 +32,8 @@ type WikiPage = {
   description?: string;
   thumbnail?: { source: string };
   pageviews?: PageViews;
+  extract?: string;
+  fullurl?: string;
 };
 
 type WikiResponse = {
@@ -38,21 +47,16 @@ export function sumViews(pageViews: PageViews = {}): number {
   );
 }
 
-// All celebrities in a single request: one request per person gets rate-limited
-export async function getCelebrities(): Promise<Celebrity[]> {
-  const params = new URLSearchParams({
+// Every request to the API shares the same base parameters, headers and cache
+async function queryWikipedia(params: Record<string, string>): Promise<WikiPage[]> {
+  const searchParams = new URLSearchParams({
     action: 'query',
     format: 'json',
     formatversion: '2',
-    prop: 'pageviews|pageimages|description',
-    pvipdays: String(VIEWS_DAYS),
-    piprop: 'thumbnail',
-    pithumbsize: String(IMAGE_WIDTH),
-    pilimit: 'max',
-    titles: CELEBRITIES.map((celebrity) => celebrity.title).join('|'),
+    ...params,
   });
 
-  const response = await fetch(`${API_URL}?${params}`, {
+  const response = await fetch(`${API_URL}?${searchParams}`, {
     headers: { 'User-Agent': USER_AGENT },
     next: { revalidate: ONE_DAY_IN_SECONDS },
   });
@@ -62,7 +66,21 @@ export async function getCelebrities(): Promise<Celebrity[]> {
   }
 
   const data: WikiResponse = await response.json();
-  const pagesByTitle = new Map(data.query.pages.map((page) => [page.title, page]));
+  return data.query.pages;
+}
+
+// All celebrities in a single request: one request per person gets rate-limited
+export async function getCelebrities(): Promise<Celebrity[]> {
+  const pages = await queryWikipedia({
+    prop: 'pageviews|pageimages|description',
+    pvipdays: String(VIEWS_DAYS),
+    piprop: 'thumbnail',
+    pithumbsize: String(IMAGE_WIDTH),
+    pilimit: 'max',
+    titles: CELEBRITIES.map((celebrity) => celebrity.title).join('|'),
+  });
+
+  const pagesByTitle = new Map(pages.map((page) => [page.title, page]));
 
   return CELEBRITIES.map(({ slug, title }) => {
     const page = pagesByTitle.get(title);
@@ -79,4 +97,29 @@ export async function getCelebrities(): Promise<Celebrity[]> {
       views: sumViews(page.pageviews),
     };
   });
+}
+
+// Returns null when the slug isn't one of our celebrities, so the page can show a 404
+export async function getCelebrity(slug: string): Promise<CelebrityDetails | null> {
+  const celebrities = await getCelebrities();
+  const celebrity = celebrities.find((item) => item.slug === slug);
+
+  if (!celebrity) {
+    return null;
+  }
+
+  const [page] = await queryWikipedia({
+    prop: 'extracts|info',
+    exintro: '1',
+    explaintext: '1',
+    exsentences: String(BIO_SENTENCES),
+    inprop: 'url',
+    titles: celebrity.name,
+  });
+
+  return {
+    ...celebrity,
+    bio: page.extract ?? '',
+    wikipediaUrl: page.fullurl ?? '',
+  };
 }
