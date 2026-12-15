@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { getCelebrity } from '@/lib/wikipedia';
+import { Suspense } from 'react';
+import { getArticle, getCelebrity } from '@/lib/wikipedia';
 
 export async function generateMetadata({
   params,
@@ -46,10 +47,23 @@ export default async function CelebrityPage({
       <h1>{celebrity.name}</h1>
       <p>{celebrity.description}</p>
       <p>{celebrity.views.toLocaleString('en-US')} views in the last 30 days</p>
-      <p>{celebrity.bio}</p>
-      <a href={celebrity.wikipediaUrl} target="_blank" rel="noopener noreferrer">
+      {/* The bio is a separate request, so the rest of the page doesn't wait for it */}
+      <Suspense fallback={<p className="animate-pulse">Loading bio…</p>}>
+        <Bio name={celebrity.name} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Bio({ name }: { name: string }) {
+  const article = await getArticle(name);
+
+  return (
+    <>
+      <p>{article.bio}</p>
+      <a href={article.url} target="_blank" rel="noopener noreferrer">
         View on Wikipedia
       </a>
-    </main>
+    </>
   );
 }

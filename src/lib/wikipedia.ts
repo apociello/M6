@@ -8,10 +8,10 @@ export type Celebrity = {
   views: number;
 };
 
-// A celebrity plus the extra data shown on their own page
-export type CelebrityDetails = Celebrity & {
+// The start of a celebrity's article, shown on their own page
+export type Article = {
   bio: string;
-  wikipediaUrl: string;
+  url: string;
 };
 
 const API_URL = 'https://en.wikipedia.org/w/api.php';
@@ -100,26 +100,23 @@ export async function getCelebrities(): Promise<Celebrity[]> {
 }
 
 // Returns null when the slug isn't one of our celebrities, so the page can show a 404
-export async function getCelebrity(slug: string): Promise<CelebrityDetails | null> {
+export async function getCelebrity(slug: string): Promise<Celebrity | null> {
   const celebrities = await getCelebrities();
-  const celebrity = celebrities.find((item) => item.slug === slug);
+  return celebrities.find((celebrity) => celebrity.slug === slug) ?? null;
+}
 
-  if (!celebrity) {
-    return null;
-  }
-
+export async function getArticle(title: string): Promise<Article> {
   const [page] = await queryWikipedia({
     prop: 'extracts|info',
     exintro: '1',
     explaintext: '1',
     exsentences: String(BIO_SENTENCES),
     inprop: 'url',
-    titles: celebrity.name,
+    titles: title,
   });
 
   return {
-    ...celebrity,
     bio: page.extract ?? '',
-    wikipediaUrl: page.fullurl ?? '',
+    url: page.fullurl ?? '',
   };
 }
