@@ -2,10 +2,14 @@ import Link from 'next/link';
 
 export default function CelebrityNotFound() {
   return (
-    <main className="p-4">
-      <h1>Celebrity not found</h1>
-      <p>This person isn&apos;t in WikiFame.</p>
-      <Link href="/celebrities">Back to all celebrities</Link>
-    </main>
+    <>
+      <h1 className="border-b border-line pb-1 font-serif text-3xl">
+        Celebrity not found
+      </h1>
+      <p className="my-4">This person isn&apos;t famous enough for WikiFame.</p>
+      <Link href="/celebrities" className="text-link hover:underline">
+        Back to all celebrities
+      </Link>
+    </>
   );
 }

@@ -3,9 +3,10 @@
 // Client Component: it needs state (the current round) and click handlers,
 // and it calls our API from the browser
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import Button from '@/components/Button';
+import CelebrityPhoto from '@/components/CelebrityPhoto';
 import type { Answer, Card } from '@/lib/game';
 
 type Status = 'guessing' | 'correct' | 'wrong' | 'won';
@@ -28,6 +29,7 @@ export default function Game({ initialCards }: { initialCards: Card[] }) {
   const totalRounds = cards.length - 1;
   const score = status === 'correct' || status === 'won' ? index + 1 : index;
   const isOver = status === 'wrong' || status === 'won';
+  const playedCards = cards.slice(0, index + 2);
 
   async function guess(answer: Answer) {
     setIsLoading(true);
@@ -95,86 +97,140 @@ export default function Game({ initialCards }: { initialCards: Card[] }) {
   }
 
   return (
-    <section className="mt-4">
-      <p>
-        Score: {score} / {totalRounds}
-      </p>
+    <section className="mx-auto max-w-2xl">
+      <div className="flex items-center justify-between gap-4 text-sm">
+        <p>
+          Score:{' '}
+          <strong>
+            {score} / {totalRounds}
+          </strong>
+        </p>
+        <div className="flex gap-1" aria-hidden="true">
+          {cards.slice(1).map((card, round) => (
+            <span
+              key={card.slug}
+              className={`h-2 w-4 sm:w-6 ${round < score ? 'bg-right' : 'bg-heading'}`}
+            />
+          ))}
+        </div>
+      </div>
 
-      <div className="mt-4 grid max-w-2xl grid-cols-2 gap-4">
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-6">
         <GameCard card={current} />
         <GameCard card={next} />
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 text-center" aria-live="polite">
         {status === 'guessing' && (
           <>
             <p>
-              Does {next.name} have more or fewer views than {current.name}?
+              Does <strong>{next.name}</strong> have more or fewer views than{' '}
+              <strong>{current.name}</strong>?
             </p>
-            <div className="mt-2 flex gap-2">
-              <button onClick={() => guess('higher')} disabled={isLoading}>
-                Higher
-              </button>
-              <button onClick={() => guess('lower')} disabled={isLoading}>
-                Lower
-              </button>
+            <div className="mt-3 flex justify-center gap-3">
+              <Button onClick={() => guess('higher')} disabled={isLoading}>
+                ▲ More
+              </Button>
+              <Button onClick={() => guess('lower')} disabled={isLoading}>
+                ▼ Fewer
+              </Button>
             </div>
           </>
         )}
 
         {status === 'correct' && (
-          <>
-            <p>Correct!</p>
-            <button onClick={nextRound}>Next</button>
-          </>
+          <Notice tone="right" title="Correct!">
+            <Button onClick={nextRound}>Next</Button>
+          </Notice>
         )}
 
-        {status === 'wrong' && <p>Wrong! You got {score} right.</p>}
-
-        {status === 'won' && <p>You won! You got all {totalRounds} right.</p>}
-
-        {isOver && (
-          <>
-            <button onClick={playAgain} disabled={isLoading}>
+        {status === 'wrong' && (
+          <Notice tone="wrong" title={`Wrong! You got ${score} right.`}>
+            <Button onClick={playAgain} disabled={isLoading}>
               Play again
-            </button>
-            <p className="mt-4">The celebrities in this game:</p>
-            <ul>
-              {cards.slice(0, index + 2).map((card) => (
-                <li key={card.slug}>
-                  <Link href={`/celebrities/${card.slug}`}>{card.name}</Link>
-                </li>
-              ))}
-            </ul>
-          </>
+            </Button>
+          </Notice>
         )}
 
-        {error && <p role="alert">{error}</p>}
+        {status === 'won' && (
+          <Notice tone="right" title={`You won! You got all ${totalRounds} right.`}>
+            <Button onClick={playAgain} disabled={isLoading}>
+              Play again
+            </Button>
+          </Notice>
+        )}
+
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-wrong">
+            {error}
+          </p>
+        )}
       </div>
+
+      {isOver && (
+        <div className="mt-8">
+          <h2 className="border-b border-line font-serif text-2xl">See also</h2>
+          <ul className="mt-3 list-disc pl-6 text-sm leading-7">
+            {playedCards.map((card) => (
+              <li key={card.slug}>
+                <Link
+                  href={`/celebrities/${card.slug}`}
+                  className="text-link hover:underline"
+                >
+                  {card.name}
+                </Link>{' '}
+                ({card.views?.toLocaleString('en-US')} views)
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
 
+// Same box as the infobox at the top of a Wikipedia article
 function GameCard({ card }: { card: Card }) {
   return (
-    <article>
-      <div className="relative aspect-3/4 bg-gray-200">
-        {card.imageUrl && (
-          <Image
-            src={card.imageUrl}
-            alt={card.name}
-            fill
-            className="object-cover"
-            // Wikipedia already resizes the photo
-            unoptimized
-          />
-        )}
+    <article className="flex flex-col border border-line bg-surface p-1 text-center">
+      <h2 className="bg-heading px-1 py-2 font-bold">{card.name}</h2>
+      <div className="relative mt-1 aspect-square bg-heading">
+        <CelebrityPhoto name={card.name} imageUrl={card.imageUrl} />
       </div>
-      <h2>{card.name}</h2>
-      <p>{card.description}</p>
-      <p>
-        {card.views === null ? '? views' : `${card.views.toLocaleString('en-US')} views`}
+      <p className="px-1 py-2 text-xs text-muted">{card.description}</p>
+      <p className="mt-auto border-t border-line px-1 py-2">
+        {card.views === null ? (
+          <span className="block text-sm leading-7 text-link italic">[citation needed]</span>
+        ) : (
+          <strong className="block text-lg leading-7">{card.views.toLocaleString('en-US')}</strong>
+        )}
+        <span className="block text-xs text-muted">views in 30 days</span>
       </p>
     </article>
+  );
+}
+
+// Same shape as the warning boxes of Wikipedia: a thick line on the left
+function Notice({
+  tone,
+  title,
+  children,
+}: {
+  tone: 'right' | 'wrong';
+  title: string;
+  children: React.ReactNode;
+}) {
+  const colors =
+    tone === 'right'
+      ? 'border-l-right bg-right-soft'
+      : 'border-l-wrong bg-wrong-soft';
+
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 border border-l-8 border-line p-3 text-left ${colors}`}
+    >
+      <p className="font-bold">{title}</p>
+      {children}
+    </div>
   );
 }

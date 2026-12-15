@@ -10,9 +10,10 @@ export default async function HomePage() {
   const cards = dealDeck(await getCelebrities());
 
   return (
-    <main className="p-4">
-      <h1>WikiFame</h1>
-      <p>Who has more Wikipedia views in the last 30 days?</p>
+    <main>
+      <h1 className="mb-4 text-center font-serif text-3xl sm:text-4xl">
+        Who is more famous?
+      </h1>
       <Game initialCards={cards} />
     </main>
   );

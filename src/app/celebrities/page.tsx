@@ -1,40 +1,46 @@
-import Image from 'next/image';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import CelebrityPhoto from '@/components/CelebrityPhoto';
 import { getCelebrities } from '@/lib/wikipedia';
+
+export const metadata: Metadata = { title: 'Celebrities' };
 
 export default async function CelebritiesPage() {
   const celebrities = await getCelebrities();
   const byViews = celebrities.toSorted((a, b) => b.views - a.views);
 
   return (
-    <main className="p-4">
-      <h1>Celebrities</h1>
-      <p>Every celebrity in the game, from most to least viewed.</p>
+    <>
+      <h1 className="border-b border-line pb-1 font-serif text-3xl">
+        List of celebrities by views
+      </h1>
+      <p className="mt-3">
+        Every celebrity in the game, by Wikipedia views in the last 30 days.
+      </p>
 
-      <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {byViews.map((celebrity) => (
+      <ol className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+        {byViews.map((celebrity, index) => (
           <li key={celebrity.slug}>
-            <Link href={`/celebrities/${celebrity.slug}`}>
-              <div className="relative aspect-3/4 bg-gray-200">
-                {celebrity.imageUrl && (
-                  <Image
-                    src={celebrity.imageUrl}
-                    alt={celebrity.name}
-                    fill
-                    className="object-cover"
-                    // Wikipedia already resizes the photo. Optimizing it would make our
-                    // server download every photo, and Wikipedia rate-limits that.
-                    unoptimized
-                  />
-                )}
+            <Link
+              href={`/celebrities/${celebrity.slug}`}
+              className="group flex h-full flex-col border border-line bg-surface p-1 hover:border-link"
+            >
+              <div className="relative aspect-3/4 bg-heading">
+                <CelebrityPhoto name={celebrity.name} imageUrl={celebrity.imageUrl} />
               </div>
-              <h2>{celebrity.name}</h2>
-              <p>{celebrity.description}</p>
-              <p>{celebrity.views.toLocaleString('en-US')} views</p>
+              <div className="flex flex-1 flex-col p-2">
+                <h2 className="font-bold text-link group-hover:underline">
+                  {index + 1}. {celebrity.name}
+                </h2>
+                <p className="mt-1 text-xs text-muted">{celebrity.description}</p>
+                <p className="mt-auto pt-2 text-sm">
+                  <strong>{celebrity.views.toLocaleString('en-US')}</strong> views
+                </p>
+              </div>
             </Link>
           </li>
         ))}
-      </ul>
-    </main>
+      </ol>
+    </>
   );
 }
