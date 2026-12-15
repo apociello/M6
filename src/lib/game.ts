@@ -1,6 +1,9 @@
 import type { Celebrity } from './wikipedia';
 
-export const DECK_SIZE = 10;
+// A game is 10 guesses, and each guess compares two cards in a row,
+// so it needs one card more than guesses
+export const ROUNDS = 10;
+export const DECK_SIZE = ROUNDS + 1;
 
 export type Answer = 'higher' | 'lower';
 
