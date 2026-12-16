@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WikiFame
 
-## Getting Started
+A "who is more famous?" game based on real Wikipedia views, built with Next.js and TypeScript.
 
-First, run the development server:
+**Live demo:** https://m6-eta-one.vercel.app/
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Guess if the next celebrity has more or fewer Wikipedia views than the current one:
+  10 right answers win the game, one mistake ends it
+- 50 celebrities with their real views from the last 30 days, updated once a day
+- The answers are checked on the server, so the game never sends the hidden number
+  to the browser before you guess
+- List of all the celebrities, from most to least viewed
+- A page for each celebrity with their photo, views, a short bio and a link to Wikipedia
+- Loading, error and not-found states
+- Responsive design that looks like a Wikipedia article
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Built with
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Next.js 16 (App Router)
+- React 19
+- TypeScript
+- Tailwind CSS v4
+- Vitest
+- [Wikipedia API](https://www.mediawiki.org/wiki/API:Main_page)
 
-## Learn More
+## AI usage
 
-To learn more about Next.js, take a look at the following resources:
+This is a university project for a web development course built around
+working with AI.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+I worked with Claude Code during the whole project and reviewed each step.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Autopsy
 
-## Deploy on Vercel
+1. The server checks each answer, not the browser. Checking it in the browser would be
+   easier and faster, but the hidden number would have to be there, and anyone could
+   see it in the dev tools before guessing.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+2. I ask Wikipedia for the 50 celebrities in one request and keep the result for a day.
+   One request per celebrity would be simpler, but Wikipedia blocks you if you make too
+   many. The views can be a day old, but that doesn't matter for this game.
