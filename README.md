@@ -30,7 +30,9 @@ A "who is more famous?" game based on real Wikipedia views, built with Next.js a
 This is a university project for a web development course built around
 working with AI.
 
-I worked with Claude Code during the whole project and reviewed each step.
+I worked with Claude Code during the whole project, one feature at a time, and
+reviewed each step. It made some mistakes, like a game with 9 rounds instead of 10,
+which I found by playing.
 
 ## Autopsy
 
